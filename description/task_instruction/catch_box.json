@@ -1,0 +1,24 @@
+{
+  "full_description": "Use {a} to lift the box and catch the falling pill bottle in it.",
+  "schema": "{a} notifies the arm that lifts the box, {A} notifies the box, {B} notifies the falling pill bottle.",
+  "preference": "num of words should not exceed 16. Mention lifting the box first and catching the falling object in most descriptions.",
+  "seen": [
+    "Use {a} to lift {A} and catch {B} in it",
+    "Pick up {A} with {a} and receive the falling {B}",
+    "Lift {A} using {a}, then catch the dropped {B}",
+    "Grab {A} with {a} and catch {B} inside it",
+    "Raise {A} with {a} and use it to catch {B}",
+    "Use {a} to hold {A} up and catch {B}",
+    "Pick {A} up with {a} and catch falling {B}",
+    "Lift the box {A} with {a} and catch {B}",
+    "Hold {A} using {a} and receive the falling {B}",
+    "Grab {A}, lift it with {a}, and catch {B}"
+  ],
+  "unseen": [
+    "Use {a} to lift {A} and catch the falling {B}",
+    "Grab {A} with {a}, then catch {B} inside it",
+    "Lift {A} and receive the dropped {B} with {a}",
+    "Hold {A} up with {a} and catch {B}",
+    "Use {a} to pick up {A} and catch {B}"
+  ]
+}

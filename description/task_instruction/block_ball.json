@@ -1,0 +1,22 @@
+{
+  "full_description": "Use {a} to lift {A} and block the incoming {B}.",
+  "schema": "{a} notifies the arm that lifts the toy hand, {A} notifies the toy hand, {B} notifies the incoming ball.",
+  "preference": "num of words should not exceed 14. Mention lifting the toy hand before blocking the ball.",
+  "seen": [
+    "Use {a} to lift {A} and block the incoming {B}.",
+    "Pick up {A} with {a} and stop the incoming {B}.",
+    "Lift {A} using {a}, then block {B}.",
+    "Grab {A} with {a} and knock back {B}.",
+    "Raise {A} with {a} to block {B}.",
+    "Use {a} to hold up {A} and intercept {B}.",
+    "Pick {A} up with {a} and block {B}.",
+    "Lift the {A} with {a} and stop {B}."
+  ],
+  "unseen": [
+    "Use {a} to lift {A} and intercept the incoming {B}.",
+    "Grab {A} with {a}, then block {B}.",
+    "Lift {A} and block the incoming {B} with {a}.",
+    "Hold {A} up with {a} and stop {B}.",
+    "Use {a} to pick up {A} and knock back {B}."
+  ]
+}

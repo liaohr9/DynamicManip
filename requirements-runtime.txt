@@ -1,0 +1,18 @@
+# GPU packages (Torch, PyTorch3D, cuRobo) must be installed separately.
+numpy==1.26.4
+scipy==1.10.1
+sapien==3.0.0b1
+h5py==3.16.0
+zarr==2.18.3
+numcodecs==0.13.1
+opencv-python==4.11.0.86
+trimesh==4.4.3
+open3d==0.18.0
+transforms3d==0.4.2
+termcolor==3.3.0
+imageio==2.34.2
+tqdm==4.68.4
+huggingface-hub==1.23.0
+matplotlib>=3.8,<4
+Pillow>=10,<12
+PyYAML>=6,<7

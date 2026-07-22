@@ -1,0 +1,24 @@
+{
+  "full_description": "Use {a} to grab the object moving left to right on the conveyor and place it into {B} on the opposite side.",
+  "schema": "{a} notifies the arm used for grasping, {B} notifies the blue target box on the opposite side of the conveyor.",
+  "preference": "num of words should not exceed 16. Mention the left-to-right conveyor motion or the opposite-side box in most descriptions.",
+  "seen": [
+    "Use {a} to catch the left-to-right moving object and place it into {B}",
+    "Grab the conveyor object with {a} and drop it in {B}",
+    "Catch the moving object on the conveyor with {a} and place it in {B}",
+    "Use {a} to pick the left-to-right object and put it into {B}",
+    "Intercept the conveyor object with {a} and move it into {B}",
+    "Use {a} to grab the moving object and set it into {B}",
+    "Pick the moving object from the conveyor with {a} and drop it into {B}",
+    "Use {a} to catch the conveyor object and place it into {B}",
+    "Catch the left-to-right object using {a} and put it into {B}",
+    "Grab the moving conveyor object with {a} and place it in {B}"
+  ],
+  "unseen": [
+    "Use {a} to catch the object from the left-to-right conveyor and place it into {B}",
+    "Grab the moving object with {a} and put it in {B}",
+    "Catch the object on the conveyor using {a} and drop it into {B}",
+    "Use {a} to intercept the moving object and move it into {B}",
+    "Pick the conveyor object and place it into {B} with {a}"
+  ]
+}

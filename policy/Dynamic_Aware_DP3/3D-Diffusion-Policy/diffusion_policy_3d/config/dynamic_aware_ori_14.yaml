@@ -1,0 +1,58 @@
+defaults:
+  - ori_14
+  - override task: dynamic_aware_ori_14
+  - _self_
+
+name: dynamic_aware_dp3
+
+policy:
+  use_stage_loss: true
+  stage_loss_weight: 0.1
+  n_stages: 4
+  stage_names: [Grasp, Follow, Interact, Recover]
+
+  use_taylor: true
+  taylor_interval: 3
+  taylor_max_order: 1
+  taylor_first_enhance: 3
+
+  # Conservative initial schedule. Tune only after the offline oracle/predicted A/B.
+  stage_scheduling:
+    "0":
+      taylor_interval: 3
+      taylor_max_order: 1
+      n_action_steps: 4
+    "1":
+      taylor_interval: 2
+      taylor_max_order: 1
+      n_action_steps: 2
+    "2":
+      taylor_interval: 2
+      taylor_max_order: 1
+      n_action_steps: 2
+    "3":
+      taylor_interval: 5
+      taylor_max_order: 1
+      n_action_steps: 6
+
+dataloader:
+  batch_size: 64
+  num_workers: 8
+
+val_dataloader:
+  batch_size: 64
+  num_workers: 8
+
+logging:
+  mode: offline
+  tags:
+    - DynamicManip
+    - DynamicAwareDP3
+
+training:
+  num_epochs: 100
+  checkpoint_every: 10
+  val_every: 5
+
+checkpoint:
+  save_ckpt: true

@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use DynamicManip, cite this software and the upstream DP3 and RoboTwin work."
+title: "DynamicManip: Dynamic-aware Robot Manipulation"
+type: software
+authors:
+  - name: "DynamicManip Contributors"
+license: MIT
+abstract: "A five-task dynamic manipulation environment with stage-aware DP3, Taylor inference, and a static-to-dynamic data augmentation pipeline."
+references:
+  - type: conference-paper
+    title: "3D Diffusion Policy: Generalizable Visuomotor Policy Learning via Simple 3D Representations"
+    authors:
+      - family-names: "Ze"
+        given-names: "Yanjie"
+      - family-names: "Zhang"
+        given-names: "Gu"
+    year: 2024
+    conference:
+      name: "Robotics: Science and Systems"
+  - type: article
+    title: "RoboTwin: Dual-Arm Robot Benchmark with Generative Digital Twins"
+    year: 2024

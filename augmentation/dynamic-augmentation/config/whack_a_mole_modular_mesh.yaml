@@ -1,0 +1,119 @@
+defaults:
+  - _base_arx_x5_recover
+
+source_name: whack_a_mole_modular_mesh
+source_path: ${oc.env:DYNAMICAUG_DEFAULT_SOURCE_PATH,}
+task_n_object: 1
+task_entrypoint: whack_a_mole_modular_mesh
+
+overwrite_episodes: false
+active_arm: right
+synth_joint_action_from_endpose: true
+joint_action_synth_backend: ik
+ik_l2_threshold: 0.9
+
+enable_visibility_clipping: true
+pcd_sampling: fps
+pcd_fps_use_cuda: true
+pcd_fps_random_start: true
+require_cuda_fps: true
+pointcloud_output_contract: geometry_state_camera_observation
+pointcloud_canonical_sampling_mode: camera_position
+pointcloud_canonical_insufficient_policy: report
+post_merge_resample_enabled: true
+allow_variable_pointcloud_padding: false
+pcd_crop: false
+
+arm_split_enabled: false
+mask_camera: head_camera
+mask_dilate_px: 0
+
+use_manual_parsing_frames: true
+parsing_frames:
+  motion-1: 0
+  skill-1: 4
+  motion-2: 12
+  skill-2: 18
+  motion-3: 24
+
+mask_names:
+  object: hammer
+  target: target
+
+mask_prompts:
+  object: "a hammer with a wooden handle and a metal head"
+  target: whack a mole target placeholder
+
+trans_range:
+  train:
+    object: [[0, 0, 0], [0, 0, 0]]
+    target: [[0, 0, 0], [0, 0, 0]]
+  test:
+    object: [[0, 0, 0], [0, 0, 0]]
+    target: [[0, 0, 0], [0, 0, 0]]
+  src:
+    object: [[0, 0, 0], [0, 0, 0]]
+    target: [[0, 0, 0], [0, 0, 0]]
+
+generation:
+  range_name: train
+  n_gen_per_source: 1
+  render_video: false
+  mode: random
+
+geometry_enhancement:
+  enabled: true
+  backend: mesh
+  strict: true
+  robot_articulated_active_arm_only: true
+  robot_articulated_include_gripper: true
+  robot_articulated_exclude_camera_branch: true
+  robot_source_cleanup_radius: 0.02
+  robot_articulated_sampling_mode: full_surface
+  temporal_static_target_only: false
+  temporal_modeled_object_only: false
+  object_modeled_stage_scope: all_stages
+  target_keyframe_sampling_mode: full_surface
+  object_keyframe_sampling_mode: full_surface
+  assets_root: ${oc.env:DYNAMICAUG_OBJECT_ASSETS_ROOT,${oc.env:DYNAMICAUG_ASSETS_ROOT,./assets}/objects}
+  mesh_names:
+    object: 020_hammer
+  alignment:
+    voxel_size: 0.003
+    max_correspondence_distance: 0.02
+    max_iteration: 80
+    random_points: 4096
+    color_icp_weight: 0.0
+  sampling:
+    mode: camera_position
+    points_per_object: 2048
+    robot_points_per_link: 256
+    oversample_factor: 4
+
+strict_output_match_source: false
+dynamic_follow_branch_mode: motion_plan
+dynamic_recover_mode: motion_plan
+dynamic_motion_plan_follow_update_mode: multi_update
+dynamic_motion_plan_follow_reaction_lag_frames: 1
+dynamic_loop_times: 3
+seed_strategy: fixed
+base_seed: 7
+seed_salt: wam_modular_mesh
+
+source_keyframes:
+  grasp_start: 0
+  grasp_end: 149
+  interact_start: 170
+  interact_end: 202
+  recover_target_frame: 150
+
+modular_timing:
+  grasp_frames: 150
+  follow_wait_frames: 4
+  follow_spawn_frames: 2
+  follow_approach_frames: 12
+  interact_frames: 36
+  recover_retract_frames: 4
+  recover_despawn_frames: 4
+  recover_return_ready_frames: 8
+  final_idle_frames: 2

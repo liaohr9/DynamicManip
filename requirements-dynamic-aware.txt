@@ -1,0 +1,11 @@
+# Install after the CUDA/PyTorch/PyTorch3D/cuRobo base environment is working.
+diffusers==0.39.0
+hydra-core==1.3.2
+omegaconf==2.3.1
+einops==0.8.2
+dill==0.4.1
+openai-clip==1.0.1
+# openai-clip still imports pkg_resources.packaging.
+setuptools==59.5.0
+numba==0.63.1
+llvmlite==0.46.0

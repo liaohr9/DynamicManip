@@ -1,0 +1,10 @@
+defaults:
+  - ori_14
+  - _self_
+
+dataset:
+  zarr_path: ../../../data/mole_whacking-stage-200.zarr
+  split_manifest: ../../../data/mole_whacking-stage-200.split.json
+  use_language: false
+  use_stage_labels: true
+  val_ratio: 0.0

@@ -1,0 +1,94 @@
+# DynamicAug conda 环境定义
+#
+# 用法:
+#   conda env create -f environment_dynamicaug.yml
+#   conda activate DynamicAug
+#
+# 然后依次执行:
+#   bash install/install_pytorch3d.sh   # 编译 pytorch3d (可选, 仅部分可视化/渲染路径用到)
+#   bash install/install_curobo.sh      # 编译 NVlabs/curobo (motion_plan 必需)
+#   bash install/install_langsam.sh     # 安装 LangSAM + 下载 SAM/GDINO 权重 (mask 阶段必需)
+#   pip install -e .                    # 安装 DynamicAug 本体
+#
+# 注意:
+# - env 名称固定为 DynamicAug (旧 README 里的 demogen 名称已作废)
+# - Python 版本锁定 3.10 (与 RoboTwin / sapien 3.0.0b1 / lang-sam 0.2.1 对齐)
+# - 此处仅锁定纯 pip/conda 可装的包; torch / pytorch3d / curobo / lang_sam 见 install/*.sh
+# - CUDA 要求: >= 12.1 (当前验证通过的是 cu128 nightly; 如需换成 cu121/cu124 请同步调整 torch wheel)
+
+name: DynamicAug
+
+channels:
+  - conda-forge
+  - defaults
+
+dependencies:
+  - python=3.10
+  - pip
+  - git
+  - git-lfs
+  - ffmpeg
+  # pinocchio 用 conda 装最省事, 版本与当前验证机器一致 (libpinocchio 3.9.0)
+  - pinocchio=3.9.*
+  # C/C++ 构建链 (pytorch3d / curobo 源码编译需要)
+  - cmake
+  - ninja
+  - gxx_linux-64
+  - gcc_linux-64
+
+  - pip:
+      # ---- 核心运行时 ----
+      - numpy==1.26.4
+      - scipy==1.15.3
+      - matplotlib==3.10.8
+      - h5py==3.15.1
+      - zarr==2.18.3
+      - hydra-core==1.3.2
+      - omegaconf==2.3.0
+      - tqdm==4.67.3
+      - termcolor==3.3.0
+      - imageio==2.34.2
+      - imageio-ffmpeg==0.6.0
+      - scikit-video
+      - pynput
+      - setuptools==59.5.0
+
+      # ---- 几何 / 点云 / URDF ----
+      - trimesh==4.4.3
+      - open3d==0.18.0
+      - yourdfpy==0.0.60
+      - numpy-quaternion==2024.0.13
+      - opencv-python==4.11.0.86
+      - opencv-python-headless==4.11.0.86
+
+      # ---- 仿真 ----
+      - sapien==3.0.0b1
+      - mplib==0.2.1
+
+      # ---- 可视化 ----
+      - plotly==6.5.2
+
+      # ---- HF 相关 (LangSAM 也会用) ----
+      - huggingface_hub==1.5.0
+      - transformers==5.1.0
+
+      # ---- Torch (nightly cu128; 与当前开发机完全一致) ----
+      #
+      # 这里钉的是当前机器上正在用的 nightly 版本, 属于"机器快照". 师兄换机器时:
+      #   - 如果目标机器是 CUDA 12.8+, 且能访问 pytorch nightly index, 直接沿用即可.
+      #   - 如果目标机器是 CUDA 12.1 / 12.4 / 12.6 的稳定版, 把下面四行替换为:
+      #       - --extra-index-url https://download.pytorch.org/whl/cu121
+      #       - torch==2.4.1+cu121
+      #       - torchvision==0.19.1+cu121
+      #       - torchaudio==2.4.1+cu121
+      #     (以及把 "DynamicAug/install/install_curobo.sh" 里对 CUDA Toolkit 版本的
+      #      建议同步改成 12.1 即可)
+      #   - 如果目标机器 CUDA 版本比当前锁定更低, 优先锁 torch 稳定版, 不要硬用 nightly.
+      #
+      # 只要 torch / pytorch3d / curobo 的 CUDA 版本三者对齐即可, 其余包不需要随 torch 调整.
+      - --extra-index-url https://download.pytorch.org/whl/nightly/cu128
+      - torch==2.12.0.dev20260302+cu128
+      - torchvision==0.26.0.dev20260302+cu128
+      - torchaudio==2.11.0.dev20260302+cu128
+
+      # 注意: lang_sam / curobo / pytorch3d 不在这里装, 由 install/*.sh 源码安装

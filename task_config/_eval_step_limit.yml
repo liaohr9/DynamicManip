@@ -1,0 +1,5 @@
+beat_block: 300
+block_ball: 300
+catch_box: 250
+moving_box: 300
+whack_mole: 500

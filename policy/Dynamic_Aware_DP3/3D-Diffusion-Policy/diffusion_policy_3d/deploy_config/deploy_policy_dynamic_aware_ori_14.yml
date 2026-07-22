@@ -1,0 +1,11 @@
+policy_name: null
+task_name: null
+exp_name: null
+task_config: null
+ckpt_setting: null
+seed: null
+instruction_type: unseen
+config_name: dynamic_aware_ori_14
+checkpoint_num: 100
+dp3_task: dynamic_aware_ori_14
+expert_data_num: null

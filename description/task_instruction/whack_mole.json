@@ -1,0 +1,24 @@
+{
+  "full_description": "There is a hammer on the table. Use {a} to grab {A}, wait for colored blocks to appear on the black holes, and hit the appearing targets three times.",
+  "schema": "{A} notifies the hammer, {a} notifies the arm that grabs the hammer.",
+  "preference": "num of words should not exceed 16. Mention grabbing the hammer first in most descriptions.",
+  "seen": [
+    "Use {a} to grab {A} and hit 3 appearing blocks",
+    "Pick up {A} with {a} and whack 3 targets",
+    "Grab {A} using {a}, then hit the popping blocks",
+    "Lift {A} with {a} and strike 3 emerging blocks",
+    "Take {A} and hammer the 3 appearing targets",
+    "Use {a} to hold {A} and whack the appearing blocks",
+    "Grab {A} with {a} and strike the 3 visible targets",
+    "Pick {A} up and hit the targets as they appear",
+    "Use {a} to take {A} and whack 3 popping blocks",
+    "Hold {A} with {a}, then hammer the appearing blocks"
+  ],
+  "unseen": [
+    "Grab {A} with {a} and hit 3 appearing targets",
+    "Use {a} to pick up {A} and whack the popping blocks",
+    "Take {A} and strike the emerging targets with {a}",
+    "Grab {A}, then hammer the blocks that appear",
+    "Use {a} to lift {A} and hit the appearing blocks"
+  ]
+}
