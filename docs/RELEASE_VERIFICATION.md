@@ -4,7 +4,7 @@ This source-only candidate was verified on 2026-07-23 before publication.
 
 ## Confirmed source boundary
 
-- The release contains 318 source and documentation files before Git metadata.
+- The release contains 319 source and documentation files before Git metadata.
 - No HDF5, Zarr, checkpoint, evaluation output, log, developer-home path, credential pattern, or file larger than 10 MB is included.
 - Third-party binary assets are not part of the Git release or its MIT license grant.
 - The existing Hugging Face resource repository remains private and is optional for authorized collaborators.
@@ -14,8 +14,8 @@ This source-only candidate was verified on 2026-07-23 before publication.
 The release gate completed successfully with:
 
 ```text
-RELEASE_AUDIT_OK files=318
-17 passed
+RELEASE_AUDIT_OK files=319
+18 passed
 RELEASE_VERIFICATION_OK
 ```
 
@@ -23,7 +23,7 @@ The full robotics integration gate also completed successfully after locally imp
 
 ```text
 ASSET_PREPARE_OK files=405 bytes=1254970126
-17 passed
+18 passed
 INTEGRATION_VERIFICATION_OK
 ```
 

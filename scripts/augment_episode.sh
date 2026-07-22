@@ -20,6 +20,12 @@ else
     DYNAMICAUG_ROOT="$(cd "${REPO_DIR}/.." && pwd)/DynamicAug"
 fi
 PYTHON_BIN="${PYTHON_BIN:-python3}"
+PYTHON_BIN="$(command -v "${PYTHON_BIN}")" || {
+    echo "Python interpreter not found: ${PYTHON_BIN}" >&2
+    exit 1
+}
+PYTHON_BIN="$(readlink -f "${PYTHON_BIN}")"
+PYTHON_DIR="$(dirname "${PYTHON_BIN}")"
 
 usage() {
     cat <<'EOF'
@@ -121,7 +127,8 @@ fi
 
 echo "DYNAMICAUG_START config=${DEMOGEN_TASK} stage=${STAGE} source=${IMPORTED_H5}"
 cd "${DYNAMICAUG_ROOT}"
-bash scripts_sh/dynamicaug.sh \
+DYNAMICAUG_NO_CONDA_RUN=1 PATH="${PYTHON_DIR}:${PATH}" \
+  bash scripts_sh/dynamicaug.sh \
     --demogen_task "${DEMOGEN_TASK}" \
     --source_h5 "${IMPORTED_H5}" \
     --mask_idx "${EPISODE}" \
