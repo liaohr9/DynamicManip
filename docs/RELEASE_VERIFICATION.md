@@ -38,4 +38,4 @@ The importer merged 157 environment files and 400 DynamicAug files into 405 file
 
 ## Publication action still owned by the maintainer
 
-Before pushing, choose the public GitHub URL and add it as `repository-code` in `CITATION.cff`, then confirm the final author list. Do not import the prior asset-bearing Git history into the public repository.
+The public GitHub URL is recorded in `CITATION.cff`. Confirm the final author list before issuing a formal release. Do not import the prior asset-bearing Git history into the public repository.

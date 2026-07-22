@@ -17,7 +17,6 @@
 
 ## Maintainer checks before a public push
 
-- Add `repository-code` to `CITATION.cff` after the GitHub repository name is chosen.
 - Confirm the final project author list and preferred citation text.
 - Review the clean local commit produced for release; do not merge the old asset-bearing history.
 - Keep the existing Hugging Face resource repository private unless its asset and dataset licensing is independently cleared.

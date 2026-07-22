@@ -33,6 +33,13 @@ The public DynamicAug subset currently exposes the validated `whack_a_mole_modul
 
 The validated runtime uses Python 3.10, Torch `2.12.1+cu130`, CUDA 13.0, PyTorch3D `0.7.8`, cuRobo `0.7.8.post1.dev0`, and SAPIEN `3.0.0b1` on an RTX 5090.
 
+Clone the source repository:
+
+```bash
+git clone git@github.com:liaohr9/DynamicManip.git
+cd DynamicManip
+```
+
 Create the base environment:
 
 ```bash

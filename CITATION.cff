@@ -5,6 +5,7 @@ type: software
 authors:
   - name: "DynamicManip Contributors"
 license: MIT
+repository-code: "https://github.com/liaohr9/DynamicManip"
 abstract: "A five-task dynamic manipulation environment with stage-aware DP3, Taylor inference, and a static-to-dynamic data augmentation pipeline."
 references:
   - type: conference-paper
