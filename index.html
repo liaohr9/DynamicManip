@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="DynamicManip project page: enabling dynamic manipulation from a single static demonstration.">
+  <title>DynamicManip</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav" aria-label="Primary navigation">
+      <a class="brand" href="#top"><span>Dynamic</span>Manip</a>
+      <div class="nav-links">
+        <a href="#abstract">Abstract</a>
+        <a href="#method">Method</a>
+        <a href="#benchmark">Benchmark</a>
+        <a href="#videos">Videos</a>
+        <a href="#results">Results</a>
+        <a href="#bibtex">BibTeX</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero section">
+      <div class="container hero-inner">
+        <h1><span class="title-blue">Dynamic</span><span class="title-orange">Manip</span>: Enabling Dynamic Manipulation from a <span class="title-highlight">Single Static Demonstration</span></h1>
+        <p class="authors">
+          <a href="https://liaohr9.github.io/" target="_blank" rel="noopener">Haoran Liao</a><sup>1,*</sup>,
+          <a href="https://github.com/lemonhdl/Pengyue-Wang" target="_blank" rel="noopener">Pengyue Wang</a><sup>1,*</sup>,
+          <a href="https://github.com/Rain-Shuoyu" target="_blank" rel="noopener">Shuoyu Chen</a><sup>1,*</sup>,
+          <a href="https://github.com/lukelumoshope-lab/Kehan-Cheng" target="_blank" rel="noopener">Kehan Cheng</a><sup>1</sup><br>
+          <a href="https://zhuikicn.github.io/" target="_blank" rel="noopener">Xuhang Chen</a><sup>1</sup>,
+          <a href="https://github.com/lycopene123" target="_blank" rel="noopener">Yuhao Lin</a><sup>1</sup>,
+          <a href="https://frenkielm.github.io/" target="_blank" rel="noopener">Mu Lin</a><sup>1</sup>,
+          <a href="https://leungchaos.github.io/" target="_blank" rel="noopener">Zhizhao Liang</a><sup>1</sup><br>
+          <a href="https://openreview.net/profile?id=~Xiaoyi_Fan2" target="_blank" rel="noopener">Xiaoyi Fan</a><sup>4</sup>,
+          <a href="https://chengyi-xing.com/" target="_blank" rel="noopener">Chengyi Xing</a><sup>2</sup>,
+          <a href="https://automation.seu.edu.cn/nd/list.htm" target="_blank" rel="noopener">Dan Niu</a><sup>3</sup>,
+          <a href="https://wyl2077.github.io/" target="_blank" rel="noopener">Yi-Lin Wei</a><sup>1</sup>,
+          <a href="https://www.isee-ai.cn/~zhwshi/" target="_blank" rel="noopener">Wei-Shi Zheng</a><sup>1</sup>
+        </p>
+        <p class="affiliation">
+          <sup>1</sup> Sun Yat-sen University &nbsp;
+          <sup>2</sup> Stanford University &nbsp;
+          <sup>3</sup> Southeast University &nbsp;
+          <sup>4</sup> Jiangxing Intelligence<br>
+          <sup>*</sup> Equal contribution.
+        </p>
+        <div class="action-row" aria-label="Project links">
+          <a class="button primary" href="nips/neurips_2026.pdf">Paper</a>
+          <a class="button" href="#bibtex">BibTeX</a>
+          <span class="button muted" aria-disabled="true">Code Coming Soon</span>
+        </div>
+        <div class="demo-video">
+          <video class="demo-video-player" controls autoplay muted playsinline preload="metadata" aria-label="DynamicManip demo video">
+            <source src="assets/video/video%20压缩/video_demo.webm" type="video/webm">
+            Your browser does not support embedded videos.
+          </video>
+        </div>
+      </div>
+    </section>
+
+    <section class="media-band">
+      <div class="container">
+        <figure class="hero-figure">
+          <img src="assets/teaser.pdf" alt="DynamicManip teaser showing static-to-dynamic data augmentation and dynamic-aware policy execution.">
+          <figcaption>
+            DynamicManip augments diverse dynamic manipulation data from a single static real-world task demonstration, then trains a responsive dynamic-aware policy for generalized execution.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="abstract" class="section">
+      <div class="container narrow">
+        <p class="eyebrow">Abstract</p>
+        <p>
+          Dynamic manipulation is a critical capability for robots operating in complex and dynamic environments, where robots must interact with objects that are moving or require rapid adjustments. However, learning models for dynamic manipulation tasks faces two major challenges: 1) the combinatorial complexity of dynamic scenarios leads to substantial data requirements, 2) rapid variations in dynamics require real-time and accurate policy execution. In this paper, we propose <strong><span class="title-blue">Dynamic</span><span class="title-orange">Manip</span></strong> to address these challenges through an efficient data augmentation pipeline and a low-latency imitation policy. We first propose a <strong>static-to-dynamic augmentation pipeline</strong> that synthesizes diverse dynamic manipulation demonstrations from a single static demonstration. Second, we introduce a <strong>dynamic-aware adaptive policy</strong> that adaptively adjusts its inference frequency according to task dynamics, enabling responsive and effective dynamic manipulation. Third, we build a <strong>dynamic task manipulation benchmark</strong>, which includes diverse dynamic tasks with an automatic evaluation system for scalable and consistent assessment. Extensive experiments in both simulation and the real world demonstrate that DynamicManip not only provides significant improvements in data efficiency but also achieves superior performance in dynamic manipulation tasks, with higher success rates and better dynamic responsibility.
+        </p>
+      </div>
+    </section>
+
+    <section id="method" class="section">
+      <div class="container">
+        <div class="section-heading">
+          <p class="eyebrow">Method</p>
+          <h2>Static Demonstration to Dynamic Execution</h2>
+          <p>
+            The framework couples data synthesis with adaptive inference: geometry reconstruction makes trajectory edits coherent, while stage labels produced by augmentation supervise a policy that reacts faster when dynamics demand it.
+          </p>
+        </div>
+
+        <figure class="paper-figure">
+          <img src="assets/pipeline.png" alt="Static-to-dynamic data augmentation pipeline.">
+          <figcaption>
+            <strong>Pipeline of our static-to-dynamic data augmentation.</strong> From a single static demonstration, we localize the manipulation object and target and reconstruct their geometry. We then extract action-based keyframes, where labels such as start, grasp, interact, and recover only serve as intuitive annotations for segmenting the source motion into reusable pieces. Dynamic trajectory editing then organizes stages such as Dynamic Target Alignment to synthesize diverse trajectories, which are generated through motion planning and replaying local interaction segments.
+          </figcaption>
+        </figure>
+
+        <div class="phase-grid">
+          <article>
+            <h3>Geometric Reconstruction</h3>
+            <p>Object meshes are aligned to observed point clouds, while robot point clouds are rendered from the URDF and joint states for consistent scene editing.</p>
+          </article>
+          <article>
+            <h3>Keyframe Extraction</h3>
+            <p>A small set of contact and transition keyframes decomposes one static episode into reusable motion phases.</p>
+          </article>
+          <article>
+            <h3>Trajectory Editing</h3>
+            <p>Object motion, phase anchors, and transition goals are varied to synthesize dynamic episodes with physical and spatial consistency.</p>
+          </article>
+          <article>
+            <h3>Adaptive Policy</h3>
+            <p>Stage-aware supervision lets the policy adjust denoising and action execution schedules for low-latency closed-loop control.</p>
+          </article>
+        </div>
+
+        <figure class="paper-figure">
+          <img src="assets/policy.png" alt="Dynamic-aware adaptive policy overview.">
+          <figcaption>
+            <strong>Overview of the dynamic-aware adaptive policy.</strong> During training, stage labels automatically extracted from augmented trajectories provide auxiliary supervision for stage prediction. During deployment, the predicted stage is used to adaptively regulate the policy inference frequency according to the current task dynamics.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="benchmark" class="section soft">
+      <div class="container">
+        <div class="section-heading">
+          <p class="eyebrow">Benchmark</p>
+          <h2>DynamicManip Benchmark</h2>
+          <p>
+            The benchmark extends RoboTwin 2.0 with dynamic-aware data collection and automatic evaluation for moving-object manipulation tasks.
+          </p>
+        </div>
+
+        <div class="figure-grid">
+          <figure class="paper-figure compact">
+            <img src="assets/sim_benchmark.png" alt="DynamicManip simulation benchmark task visualization.">
+            <figcaption>Simulation tasks cover dynamic tapping, belt picking, object catching, mole whacking, goal blocking, and related dynamic interactions.</figcaption>
+          </figure>
+          <figure class="paper-figure compact">
+            <img src="assets/realworld_setup.png" alt="Real-world robot setup and objects used in experiments.">
+            <figcaption>Real-world experiments use dual AgileX Piper robots with parallel grippers and a RealSense L515 depth camera.</figcaption>
+          </figure>
+        </div>
+
+        <div class="benchmark-list">
+          <div>
+            <h3>Data Collection</h3>
+            <p><strong>Simulation.</strong> A dynamic-aware heuristic planner tracks moving targets, predicts future positions, and triggers grasps or contacts at task-specific moments.</p>
+            <p><strong>Real world.</strong> We collect one static demonstration and apply static-to-dynamic data augmentation to synthesize dynamic training data.</p>
+          </div>
+          <div>
+            <h3>Automatic Evaluation</h3>
+            <p><strong>Simulation.</strong> Task-specific state machines diagnose success, stage failures, trajectory residuals, and failure reasons after each rollout.</p>
+            <p><strong>Real world.</strong> During evaluation, a human operator creates the dynamics by manually pushing or placing objects, and the rollout outcome is assessed on the physical setup.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="videos" class="section">
+      <div class="container">
+        <div class="section-heading">
+          <p class="eyebrow">Videos</p>
+          <h2>Dynamic Manipulation Visualizations</h2>
+          <p>
+            Compressed videos are organized by real-world task, data setting, and rollout outcome.
+          </p>
+        </div>
+
+        <div class="video-block">
+          <h3>Real-World Clips</h3>
+          <div id="primary-video-gallery" class="video-gallery-stack" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="results" class="section">
+      <div class="container">
+        <div class="section-heading">
+          <p class="eyebrow">Experiments</p>
+          <h2>Data Efficiency and Low-Latency Control</h2>
+          <p>
+            DynamicManip is evaluated in simulation and real-world settings against models trained directly on human demonstrations and a DP3 baseline.
+          </p>
+        </div>
+
+        <div class="result-stack">
+          <section class="result-panel" id="sim-results">
+            <h3>Simulation Data Efficiency</h3>
+            <div class="table-wrap">
+              <table>
+                <caption>Success rate comparison in simulation: human demonstrations vs. synthetic data.</caption>
+                <thead>
+                  <tr>
+                    <th>Setting</th>
+                    <th>Dynamic Tapping</th>
+                    <th>Belt Picking</th>
+                    <th>Object Catching</th>
+                    <th>Mole Whacking</th>
+                    <th>Goal Blocking</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>1 demo</td><td>27</td><td>0</td><td>8</td><td>3</td><td>12</td></tr>
+                  <tr><td>10 demos</td><td>15</td><td>5</td><td>54</td><td>21</td><td>46</td></tr>
+                  <tr><td>50 demos</td><td>19</td><td>31</td><td>37</td><td>63</td><td><strong>94</strong></td></tr>
+                  <tr><td>200 demos</td><td><strong>55</strong></td><td><strong>85</strong></td><td>50</td><td><strong>83</strong></td><td>87</td></tr>
+                  <tr class="highlight"><td>1 demo to 50 augmented episodes</td><td>45</td><td>44</td><td><strong>70</strong></td><td>63</td><td>88</td></tr>
+                  <tr class="highlight"><td>1 demo to 200 augmented episodes</td><td>52</td><td>82</td><td>68</td><td>80</td><td>87</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="result-panel" id="real-results">
+            <h3>Real-World Data Efficiency</h3>
+            <div class="table-wrap">
+              <table>
+                <caption>Success rate comparison in real-world experiments.</caption>
+                <thead>
+                  <tr>
+                    <th>Setting</th>
+                    <th>Dynamic Tapping</th>
+                    <th>Belt Picking</th>
+                    <th>Boat Loading</th>
+                    <th>Bottle Catching</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>1 demo</td><td>6.67</td><td>30.0</td><td>0.00</td><td>0.00</td></tr>
+                  <tr><td>50 demos</td><td>68.9</td><td>70.3</td><td>3.33</td><td>73.3</td></tr>
+                  <tr class="highlight"><td>1 demo to 50 augmented episodes</td><td>61.1</td><td>56.7</td><td>23.3</td><td>76.7</td></tr>
+                  <tr class="highlight"><td>1 demo to 200 augmented episodes</td><td><strong>87.8</strong></td><td><strong>73.3</strong></td><td><strong>66.7</strong></td><td><strong>83.3</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="result-panel" id="time-cost-results">
+            <h3>Data Collection Time Cost</h3>
+            <div class="table-wrap small-table time-cost-table">
+              <table>
+                <caption>Time cost comparison for data collection and augmentation.</caption>
+                <thead>
+                  <tr>
+                    <th>Method</th>
+                    <th>Time Cost</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="table-group"><th colspan="2">Human Collection</th></tr>
+                  <tr><td>Teleop. (50 dyn. demos, 2 persons)</td><td>~100 mins</td></tr>
+                  <tr><td>Teleop. (200 dyn. demos, 2 persons)</td><td>~400 mins</td></tr>
+                  <tr><td>Teleop. (<strong>1 static demo, 1 person</strong>)</td><td>~<strong>30</strong> s</td></tr>
+                  <tr class="table-group"><th colspan="2">Automated Augmentation</th></tr>
+                  <tr><td>Aug. (50 eps, <strong>human-free</strong>)</td><td>~7 mins</td></tr>
+                  <tr><td>Aug. (200 eps, <strong>human-free</strong>)</td><td>~30 mins</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="result-panel" id="latency-results">
+            <h3>Real-Time Performance</h3>
+            <div class="table-wrap">
+              <table>
+                <caption>Latency and success rate comparison between DP3 baseline and DynamicManip.</caption>
+                <thead>
+                  <tr>
+                    <th>Method</th>
+                    <th>Tapping T.</th>
+                    <th>Tapping Suc.</th>
+                    <th>Belt T.</th>
+                    <th>Belt Suc.</th>
+                    <th>Catching T.</th>
+                    <th>Catching Suc.</th>
+                    <th>Whacking T.</th>
+                    <th>Whacking Suc.</th>
+                    <th>Blocking T.</th>
+                    <th>Blocking Suc.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>DP3 baseline</td><td>60.0</td><td><strong>44.8</strong></td><td>45.0</td><td>78</td><td>61.4</td><td><strong>28</strong></td><td>44.4</td><td>38</td><td>44.6</td><td>58</td></tr>
+                  <tr class="highlight"><td>DynamicManip</td><td><strong>56.0</strong></td><td>32.5</td><td><strong>32.9</strong></td><td><strong>80</strong></td><td><strong>36.0</strong></td><td>26</td><td><strong>30.6</strong></td><td><strong>44</strong></td><td><strong>33.9</strong></td><td><strong>88</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="result-panel" id="ablation-results">
+            <h3>Ablation Study</h3>
+            <div class="table-wrap small-table">
+              <table>
+                <caption>Contribution of mesh reconstruction and robot rendering.</caption>
+                <thead>
+                  <tr>
+                    <th>Object Mesh Reconstruction</th>
+                    <th>Robot Reconstruction</th>
+                    <th>Average Success Rate</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="highlight"><td>Enabled</td><td>Enabled</td><td><strong>76.7</strong>%</td></tr>
+                  <tr><td>Disabled</td><td>Enabled</td><td>10.0%</td></tr>
+                  <tr><td>Disabled</td><td>Disabled</td><td>6.67%</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section id="bibtex" class="section">
+      <div class="container narrow">
+        <div class="bibtex-heading">
+          <h2>BibTeX</h2>
+          <button class="copy-button" type="button" data-copy="#bibtex-code">Copy</button>
+        </div>
+        <pre><code id="bibtex-code">@inproceedings{liao2026dynamicmanip,
+  title     = {DynamicManip: Enabling Dynamic Manipulation from a Single Static Demonstration},
+  author    = {Haoran Liao and Pengyue Wang and Shuoyu Chen and Kehan Cheng and Xuhang Chen and Yuhao Lin and Mu Lin and Zhizhao Liang and Xiaoyi Fan and Chengyi Xing and Dan Niu and Yi-Lin Wei and Wei-Shi Zheng},
+  year      = {2026}
+}</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>Website layout adapted from common academic project-page patterns inspired by TypeTele, CycleManip, and the NeRFies template.</p>
+    </div>
+  </footer>
+
+  <script src="script.js?v=video-gallery-no-counts"></script>
+</body>
+</html>
