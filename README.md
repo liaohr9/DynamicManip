@@ -145,7 +145,48 @@ EVAL_TEST_NUM=20 policy/Dynamic_Aware_DP3/scripts/eval_dynamic_aware_env.sh stan
 EVAL_TEST_NUM=20 policy/Dynamic_Aware_DP3/scripts/eval_dynamic_aware_env.sh taylor 100 0
 ```
 
-Each environment run writes `dynamic_inference.jsonl` beside its result summary. Validated metrics are summarized in [docs/RESULTS.md](docs/RESULTS.md).
+Environment evaluation is latency-aware by default; no separate evaluator
+command or script is required. Existing evaluation commands read DP3's
+CUDA-synchronized inference latency for each fresh policy prediction, advance
+scene physics while holding the observed robot state, and only then apply the
+newly predicted action. Buffered actions from the same prediction are not
+charged again.
+
+For simulator timestep $\Delta t_{\mathrm{sim}}$, inference $k$ advances
+
+$$
+N_k = \left\lfloor
+\frac{t_{\mathrm{infer}}^{(k)}}{\Delta t_{\mathrm{sim}}} + r_{k-1}
+\right\rfloor,
+\qquad
+r_k = \frac{t_{\mathrm{infer}}^{(k)}}{\Delta t_{\mathrm{sim}}} + r_{k-1} - N_k,
+$$
+
+with $r_0=0$. A near-integer tolerance prevents floating-point
+representations of a nominal timestep from losing a step. At 250 Hz, for
+example, 40 ms advances 10 scene steps and 100 ms advances 25.
+
+The default is `EVAL_LATENCY_MODE=measured_catchup` with
+`EVAL_LATENCY_SOURCE=model_metadata`. Useful controls are:
+
+```bash
+# Reproduce the conventional simulator behavior.
+EVAL_LATENCY_MODE=none bash scripts/run_task.sh eval whack_mole 0 0 300
+
+# Deterministic 40 ms latency injection for validation.
+EVAL_LATENCY_MODE=fixed_catchup EVAL_LATENCY_FIXED_MS=40 \
+  bash scripts/run_task.sh eval whack_mole 0 0 300
+```
+
+`EVAL_LATENCY_SOURCE=wall_clock` uses CUDA-synchronized end-to-end prediction
+wall time. `EVAL_LATENCY_SCALE` scales the charged delay,
+`EVAL_LATENCY_MAX_STEPS=0` means no cap, and
+`EVAL_LATENCY_HOLD_ROBOT=True` holds the current joint and gripper targets
+during catch-up. Every run records its settings in `_result.txt`, per-inference
+catch-up events in `latency_catchup.jsonl`, and DP3 inference metadata in
+`dynamic_inference.jsonl`.
+
+Validated metrics are summarized in [docs/RESULTS.md](docs/RESULTS.md).
 
 ## Environment to DynamicAug
 

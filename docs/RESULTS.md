@@ -10,3 +10,8 @@ The release candidate was validated on the stage-labelled mole-whacking workflow
 - Taylor versus standard action MAE: 0.0003015.
 
 The 20-pair simulator comparison is descriptive and is not large enough to establish statistical significance.
+
+These figures are retained from the original release candidate and predate the
+public latency-aware evaluator. This code change does not retroactively relabel
+them as latency-aware measurements; updated success rates require a fresh
+matched-seed evaluation.

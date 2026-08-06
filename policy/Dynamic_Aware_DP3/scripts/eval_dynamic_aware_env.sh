@@ -9,6 +9,12 @@ MODE="${1:-taylor}"
 CHECKPOINT_NUM="${2:-100}"
 GPU_ID="${3:-0}"
 EVAL_TEST_NUM="${EVAL_TEST_NUM:-20}"
+EVAL_LATENCY_MODE="${EVAL_LATENCY_MODE:-measured_catchup}"
+EVAL_LATENCY_SOURCE="${EVAL_LATENCY_SOURCE:-model_metadata}"
+EVAL_LATENCY_SCALE="${EVAL_LATENCY_SCALE:-1.0}"
+EVAL_LATENCY_FIXED_MS="${EVAL_LATENCY_FIXED_MS:-0.0}"
+EVAL_LATENCY_MAX_STEPS="${EVAL_LATENCY_MAX_STEPS:-0}"
+EVAL_LATENCY_HOLD_ROBOT="${EVAL_LATENCY_HOLD_ROBOT:-True}"
 RUN_ID="${RUN_ID:-dynamic_aware_full_20260713}"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 PYTHON_PATH="$(command -v "${PYTHON_BIN}" 2>/dev/null || true)"
@@ -76,6 +82,13 @@ PYTHONWARNINGS=ignore::UserWarning "${PYTHON_BIN}" script/eval_policy.py \
     --exp_tag "${EXP_TAG}" \
     --checkpoint_num "${CHECKPOINT_NUM}" \
     --checkpoint_task_name mole_whacking \
+    --eval_timing_mode fixed_scene_dt \
+    --eval_latency_mode "${EVAL_LATENCY_MODE}" \
+    --eval_latency_source "${EVAL_LATENCY_SOURCE}" \
+    --eval_latency_scale "${EVAL_LATENCY_SCALE}" \
+    --eval_latency_fixed_ms "${EVAL_LATENCY_FIXED_MS}" \
+    --eval_latency_max_steps "${EVAL_LATENCY_MAX_STEPS}" \
+    --eval_latency_hold_robot "${EVAL_LATENCY_HOLD_ROBOT}" \
     --eval_first_spawn_wait_scene_steps 10000 \
     --eval_second_spawn_wait_scene_steps 1500 \
     --eval_third_spawn_wait_scene_steps 1500

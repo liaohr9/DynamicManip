@@ -21,7 +21,11 @@ jobs:
       - name: Compile source
         run: python -m compileall -q envs policy augmentation scripts tests
       - name: Run source-only unit tests
-        run: python -m pytest -q tests/test_prepare_assets.py tests/test_download_resources.py
+        run: >-
+          python -m pytest -q
+          tests/test_prepare_assets.py
+          tests/test_download_resources.py
+          tests/test_eval_latency_math.py
       - name: Check shell syntax
         run: |
           find scripts policy/Dynamic_Aware_DP3 augmentation/scripts_sh -type f -name '*.sh' -print0 \

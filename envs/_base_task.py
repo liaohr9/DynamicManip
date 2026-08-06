@@ -27,6 +27,11 @@ import glob
 
 
 from ._GLOBAL_CONFIGS import *
+from .eval_latency import (
+    DEFAULT_EVAL_LATENCY_MODE,
+    build_latency_step_plan,
+    parse_latency_hold_robot,
+)
 
 from typing import Optional, Literal
 
@@ -125,6 +130,24 @@ class Base_Task(gym.Env):
 
         self.take_action_cnt = 0
         self._policy_eval_time_residual = 0.0
+        self._eval_latency_step_residual = 0.0
+        default_latency_mode = DEFAULT_EVAL_LATENCY_MODE if self.eval_mode else "none"
+        self.eval_latency_mode = str(
+            kwags.get("eval_latency_mode", default_latency_mode)
+        )
+        self.eval_latency_source = str(kwags.get("eval_latency_source", "model_metadata"))
+        self.eval_latency_scale = float(kwags.get("eval_latency_scale", 1.0))
+        self.eval_latency_fixed_ms = float(kwags.get("eval_latency_fixed_ms", 0.0))
+        self.eval_latency_max_steps = int(kwags.get("eval_latency_max_steps", 0))
+        self.eval_latency_hold_robot = parse_latency_hold_robot(
+            kwags.get("eval_latency_hold_robot", True)
+        )
+        self.eval_latency_catchup_active = False
+        self.eval_latency_event_count = 0
+        self.eval_latency_total_requested_seconds = 0.0
+        self.eval_latency_total_applied_scene_steps = 0
+        self.eval_latency_total_dropped_scene_steps = 0
+        self.eval_latency_last_event = None
         self.eval_video_path = kwags.get("eval_video_save_dir", None)
         self.eval_save_dir = kwags.get("eval_save_dir", None)
         self.policy_name = kwags.get("policy_name", "")
@@ -810,6 +833,151 @@ class Base_Task(gym.Env):
         if not getattr(self, "scene_step_counter_enabled", False):
             self.scene_step_count = int(getattr(self, "scene_step_count", 0)) + 1
         self._after_eval_scene_step()
+
+    def _before_eval_latency_catchup(self):
+        """Activate dynamics that normally begin immediately before an action."""
+        before_action_hook = getattr(self, "_before_eval_action_step", None)
+        if callable(before_action_hook):
+            before_action_hook()
+
+    def _hold_robot_for_eval_latency(self):
+        """Hold the observed robot state while dynamic objects keep evolving."""
+        if not bool(getattr(self, "eval_latency_hold_robot", True)):
+            return False
+        robot = getattr(self, "robot", None)
+        if robot is None:
+            return False
+
+        held_any_arm = False
+        for arm_name, getter_name in (
+            ("left", "get_left_arm_jointState"),
+            ("right", "get_right_arm_jointState"),
+        ):
+            getter = getattr(robot, getter_name, None)
+            if not callable(getter):
+                continue
+            joint_state = np.asarray(getter(), dtype=np.float64).reshape(-1)
+            if joint_state.size < 2:
+                continue
+            arm_qpos = joint_state[:-1]
+            robot.set_arm_joints(
+                arm_qpos,
+                np.zeros_like(arm_qpos),
+                arm_name,
+            )
+            robot.set_gripper(float(joint_state[-1]), arm_name)
+            held_any_arm = True
+        return held_any_arm
+
+    def _record_eval_latency_event(self, event):
+        self.eval_latency_last_event = dict(event)
+        self.eval_latency_event_count = int(getattr(self, "eval_latency_event_count", 0)) + 1
+        self.eval_latency_total_requested_seconds = (
+            float(getattr(self, "eval_latency_total_requested_seconds", 0.0))
+            + float(event["scaled_latency_ms"]) / 1000.0
+        )
+        self.eval_latency_total_applied_scene_steps = (
+            int(getattr(self, "eval_latency_total_applied_scene_steps", 0))
+            + int(event["applied_steps"])
+        )
+        dropped_steps = int(event["cap_dropped_steps"]) + int(event["terminal_skipped_steps"])
+        self.eval_latency_total_dropped_scene_steps = (
+            int(getattr(self, "eval_latency_total_dropped_scene_steps", 0))
+            + dropped_steps
+        )
+
+        info = getattr(self, "info", None)
+        if isinstance(info, dict):
+            info.setdefault("debug", {})["eval_latency"] = {
+                "mode": str(getattr(self, "eval_latency_mode", "none")),
+                "source": str(getattr(self, "eval_latency_source", "model_metadata")),
+                "rounding": "accumulated_remainder_floor",
+                "event_count": int(self.eval_latency_event_count),
+                "total_requested_seconds": float(self.eval_latency_total_requested_seconds),
+                "total_applied_scene_steps": int(self.eval_latency_total_applied_scene_steps),
+                "total_dropped_scene_steps": int(self.eval_latency_total_dropped_scene_steps),
+                "last_event": dict(event),
+            }
+
+        eval_save_dir = getattr(self, "eval_save_dir", None)
+        if eval_save_dir:
+            os.makedirs(eval_save_dir, exist_ok=True)
+            trace_path = os.path.join(str(eval_save_dir), "latency_catchup.jsonl")
+            with open(trace_path, "a", encoding="utf-8") as trace_file:
+                trace_file.write(json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n")
+
+    def advance_eval_latency(
+        self,
+        latency_seconds,
+        *,
+        source="unknown",
+        wall_clock_ms=None,
+        model_latency_ms=None,
+    ):
+        """Advance scene physics for policy time before applying a new action."""
+        max_steps = int(getattr(self, "eval_latency_max_steps", 0))
+        if max_steps < 0:
+            raise ValueError(f"eval_latency_max_steps must be >= 0, got {max_steps}")
+
+        plan = build_latency_step_plan(
+            latency_seconds,
+            self.scene.get_timestep(),
+            residual_steps=float(getattr(self, "_eval_latency_step_residual", 0.0)),
+            scale=float(getattr(self, "eval_latency_scale", 1.0)),
+        )
+        self._eval_latency_step_residual = plan.residual_steps
+
+        planned_steps = plan.requested_whole_steps
+        cap_dropped_steps = 0
+        if max_steps > 0 and planned_steps > max_steps:
+            cap_dropped_steps = planned_steps - max_steps
+            planned_steps = max_steps
+
+        scene_step_before = int(getattr(self, "scene_step_count", 0))
+        applied_steps = 0
+        robot_hold_applied = False
+        self.eval_latency_catchup_active = True
+        try:
+            if planned_steps > 0:
+                self._before_eval_latency_catchup()
+                if not getattr(self, "eval_done", False) and getattr(self, "plan_success", True):
+                    robot_hold_applied = bool(self._hold_robot_for_eval_latency())
+                    for _ in range(planned_steps):
+                        self._eval_scene_step_once()
+                        applied_steps += 1
+                        if getattr(self, "eval_done", False) or not getattr(self, "plan_success", True):
+                            break
+        finally:
+            self.eval_latency_catchup_active = False
+
+        terminal_skipped_steps = planned_steps - applied_steps
+        event = {
+            "episode": int(getattr(self, "test_num", getattr(self, "ep_num", -1))),
+            "action_step": int(getattr(self, "take_action_cnt", 0)),
+            "mode": str(getattr(self, "eval_latency_mode", "none")),
+            "source": str(source),
+            "rounding": "accumulated_remainder_floor",
+            "raw_latency_ms": float(plan.raw_latency_seconds * 1000.0),
+            "scaled_latency_ms": float(plan.scaled_latency_seconds * 1000.0),
+            "wall_clock_ms": None if wall_clock_ms is None else float(wall_clock_ms),
+            "model_latency_ms": None if model_latency_ms is None else float(model_latency_ms),
+            "latency_scale": float(getattr(self, "eval_latency_scale", 1.0)),
+            "scene_timestep_ms": float(plan.scene_timestep_seconds * 1000.0),
+            "exact_steps_with_residual": float(plan.exact_steps_with_residual),
+            "requested_whole_steps": int(plan.requested_whole_steps),
+            "planned_steps": int(planned_steps),
+            "applied_steps": int(applied_steps),
+            "cap_dropped_steps": int(cap_dropped_steps),
+            "terminal_skipped_steps": int(terminal_skipped_steps),
+            "residual_steps": float(self._eval_latency_step_residual),
+            "scene_step_before": int(scene_step_before),
+            "scene_step_after": int(getattr(self, "scene_step_count", scene_step_before)),
+            "robot_hold_applied": bool(robot_hold_applied),
+            "eval_done": bool(getattr(self, "eval_done", False)),
+            "plan_success": bool(getattr(self, "plan_success", True)),
+        }
+        self._record_eval_latency_event(event)
+        return event
 
     # =========================================================== Basic APIs ===========================================================
 

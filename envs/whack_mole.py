@@ -1120,6 +1120,16 @@ class whack_mole(Base_Task):
             return super().take_action(action, action_type=action_type)
         finally:
             self.eval_rollout_in_take_action = False
+    def take_action_fixed_dt(self, action, action_type='qpos', dt=None):
+        self.eval_rollout_in_take_action = True
+        try:
+            return super().take_action_fixed_dt(
+                action,
+                action_type=action_type,
+                dt=dt,
+            )
+        finally:
+            self.eval_rollout_in_take_action = False
     def load_actors(self):
         self.hole_group_side = "center"
         self.hammer_side = self.FIXED_HAMMER_SIDE
@@ -1153,7 +1163,14 @@ class whack_mole(Base_Task):
 
         self.set_key_objects({"hammer": self.hammer})
     def check_success(self):
-        if self.eval_mode and self.eval_rollout_active and self.eval_rollout_in_take_action:
+        if (
+            self.eval_mode
+            and self.eval_rollout_active
+            and (
+                self.eval_rollout_in_take_action
+                or getattr(self, "eval_latency_catchup_active", False)
+            )
+        ):
             self._refresh_grasp_success()
             self._advance_eval_scheduler(scene_step=True, action_dt=self.scene.get_timestep())
         if not self.plan_success:

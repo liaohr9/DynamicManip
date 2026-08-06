@@ -29,6 +29,31 @@ INTEGRATION_VERIFICATION_OK
 
 The importer merged 157 environment files and 400 DynamicAug files into 405 files. It deduplicated 151 identical overlaps, applied the declared environment-wins rule to one known conflict, and skipped one source symlink whose target was already supplied by the environment assets.
 
+## Latency-aware evaluation update (2026-08-06)
+
+The inference-latency catch-up update passed both publication gates in an
+isolated checkout:
+
+```text
+RELEASE_AUDIT_OK files=322
+33 passed
+RELEASE_VERIFICATION_OK
+INTEGRATION_VERIFICATION_OK
+```
+
+Real SAPIEN smoke checks injected 40 ms into each of the five public tasks at
+a nominal 250 Hz scene rate. Every task requested and applied 10 scene steps
+before the next action, kept both robot joint states unchanged, and wrote one
+`latency_catchup.jsonl` event. The `beat_block` object moved 0.68438 mm,
+`moving_box` moved 1.96218 mm, and the `whack_mole` scheduler received all 10
+catch-up scene-step callbacks. These checks verify the environment coupling;
+they do not replace fresh matched-seed success-rate evaluation.
+
+The default-path smoke omitted `eval_latency_mode` entirely. A real
+`beat_block` evaluation resolved it to `measured_catchup`, converted 40 ms to
+10 scene steps, kept both robot joint states unchanged, moved the block by
+0.68438 mm, and wrote one trace event.
+
 ## Functional smoke checks
 
 - All five public task entrypoints were listed by `scripts/run_task.sh list`.

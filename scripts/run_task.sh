@@ -18,6 +18,12 @@ fi
 RESUME_COLLECTION="${RESUME_COLLECTION:-0}"
 RESUME_TRAINING="${RESUME_TRAINING:-0}"
 EVAL_TEST_NUM="${EVAL_TEST_NUM:-5}"
+EVAL_LATENCY_MODE="${EVAL_LATENCY_MODE:-measured_catchup}"
+EVAL_LATENCY_SOURCE="${EVAL_LATENCY_SOURCE:-model_metadata}"
+EVAL_LATENCY_SCALE="${EVAL_LATENCY_SCALE:-1.0}"
+EVAL_LATENCY_FIXED_MS="${EVAL_LATENCY_FIXED_MS:-0.0}"
+EVAL_LATENCY_MAX_STEPS="${EVAL_LATENCY_MAX_STEPS:-0}"
+EVAL_LATENCY_HOLD_ROBOT="${EVAL_LATENCY_HOLD_ROBOT:-True}"
 
 TASK_KEYS=(
     beat_block
@@ -71,6 +77,12 @@ Environment:
   LOG_FILE=${LOG_FILE}
   PYTHON_BIN=${PYTHON_BIN}
   EVAL_TEST_NUM=${EVAL_TEST_NUM}
+  EVAL_LATENCY_MODE=${EVAL_LATENCY_MODE}
+  EVAL_LATENCY_SOURCE=${EVAL_LATENCY_SOURCE}
+  EVAL_LATENCY_SCALE=${EVAL_LATENCY_SCALE}
+  EVAL_LATENCY_FIXED_MS=${EVAL_LATENCY_FIXED_MS}
+  EVAL_LATENCY_MAX_STEPS=${EVAL_LATENCY_MAX_STEPS}
+  EVAL_LATENCY_HOLD_ROBOT=${EVAL_LATENCY_HOLD_ROBOT}
   RESUME_COLLECTION=1 allows continuing an existing copied-config data directory.
   RESUME_TRAINING=1 allows resuming an existing copied-config experiment directory without a checkpoint.
 EOF
@@ -366,6 +378,13 @@ eval_task() {
         --exp_tag "${exp_tag}"
         --checkpoint_num "${checkpoint_num}"
         --checkpoint_task_name "${task_name}"
+        --eval_timing_mode fixed_scene_dt
+        --eval_latency_mode "${EVAL_LATENCY_MODE}"
+        --eval_latency_source "${EVAL_LATENCY_SOURCE}"
+        --eval_latency_scale "${EVAL_LATENCY_SCALE}"
+        --eval_latency_fixed_ms "${EVAL_LATENCY_FIXED_MS}"
+        --eval_latency_max_steps "${EVAL_LATENCY_MAX_STEPS}"
+        --eval_latency_hold_robot "${EVAL_LATENCY_HOLD_ROBOT}"
     )
 
     if [[ "${task_key}" == "whack_mole" ]]; then

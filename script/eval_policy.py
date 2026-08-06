@@ -7,6 +7,11 @@ sys.path.append("./")
 sys.path.append(f"./policy")
 sys.path.append("./description/utils")
 from envs import CONFIGS_PATH
+from envs.eval_latency import (
+    DEFAULT_EVAL_LATENCY_MODE,
+    resolve_policy_latency_ms,
+    validate_latency_mode,
+)
 from envs.utils.create_actor import UnStableError
 
 import numpy as np
@@ -101,6 +106,7 @@ def resolve_eval_timing_mode(task_name, args):
             "block_ball",
             "catch_box",
             "moving_box",
+            "whack_mole",
         }
         if task_name in dynamic_task_names:
             return "fixed_scene_dt"
@@ -127,8 +133,32 @@ def normalize_action_chunk(actions):
     return [np.asarray(action, dtype=np.float64) for action in action_array]
 
 
+def resolve_eval_latency_mode(args):
+    return validate_latency_mode(
+        args.get("eval_latency_mode", DEFAULT_EVAL_LATENCY_MODE)
+    )
+
+
+def _synchronize_cuda_for_latency():
+    """Synchronize the visible CUDA device for end-to-end wall-clock timing."""
+    try:
+        import torch
+    except ImportError:
+        return
+    if torch.cuda.is_available():
+        torch.cuda.synchronize()
+
+
 def run_policy_rollout(TASK_ENV, model, policy_name, timing_mode, trace_enabled=False, trace_context=None):
     trace_context = dict(trace_context or {})
+    latency_mode = validate_latency_mode(
+        getattr(TASK_ENV, "eval_latency_mode", DEFAULT_EVAL_LATENCY_MODE)
+    )
+    if latency_mode != "none" and timing_mode != "fixed_scene_dt":
+        raise ValueError(
+            "Latency-aware evaluation requires eval_timing_mode=fixed_scene_dt, "
+            f"got {timing_mode!r}"
+        )
     if timing_mode == "fixed_scene_dt":
         policy_module = importlib.import_module(policy_name)
         predict_actions = getattr(policy_module, "predict_actions", None)
@@ -154,12 +184,64 @@ def run_policy_rollout(TASK_ENV, model, policy_name, timing_mode, trace_enabled=
             if not action_buffer:
                 if trace_enabled and trace_step < 3:
                     _eval_trace(True, "policy_predict_begin", step=trace_step, dt=round(eval_dt, 6), **trace_context)
-                predicted_actions = normalize_action_chunk(predict_actions(model, observation))
+                if latency_mode == "measured_catchup":
+                    _synchronize_cuda_for_latency()
+                predict_start_time = time.perf_counter()
+                raw_predicted_actions = predict_actions(model, observation)
+                if latency_mode == "measured_catchup":
+                    _synchronize_cuda_for_latency()
+                wall_clock_ms = (time.perf_counter() - predict_start_time) * 1000.0
+                predicted_actions = normalize_action_chunk(raw_predicted_actions)
                 if len(predicted_actions) == 0:
                     raise ValueError(f"Policy {policy_name} returned an empty action chunk")
                 action_buffer.extend(predicted_actions)
+                latency_ms, latency_source, model_latency_ms = resolve_policy_latency_ms(
+                    mode=latency_mode,
+                    source=getattr(TASK_ENV, "eval_latency_source", "model_metadata"),
+                    fixed_latency_ms=getattr(TASK_ENV, "eval_latency_fixed_ms", 0.0),
+                    model=model,
+                    wall_clock_ms=wall_clock_ms,
+                )
+                if latency_ms is not None:
+                    advance_latency = getattr(TASK_ENV, "advance_eval_latency", None)
+                    if not callable(advance_latency):
+                        raise AttributeError(
+                            f"Environment {type(TASK_ENV).__name__} does not provide "
+                            "advance_eval_latency()"
+                        )
+                    latency_event = advance_latency(
+                        latency_ms / 1000.0,
+                        source=latency_source,
+                        wall_clock_ms=wall_clock_ms,
+                        model_latency_ms=model_latency_ms,
+                    )
+                    if trace_enabled and trace_step < 3:
+                        _eval_trace(
+                            True,
+                            "policy_latency_catchup",
+                            step=trace_step,
+                            source=latency_source,
+                            latency_ms=round(float(latency_ms), 3),
+                            applied_steps=latency_event["applied_steps"],
+                            residual_steps=round(latency_event["residual_steps"], 6),
+                            **trace_context,
+                        )
                 if trace_enabled and trace_step < 3:
-                    _eval_trace(True, "policy_predict_done", step=trace_step, chunk_size=len(predicted_actions), **trace_context)
+                    _eval_trace(
+                        True,
+                        "policy_predict_done",
+                        step=trace_step,
+                        chunk_size=len(predicted_actions),
+                        wall_clock_ms=round(wall_clock_ms, 3),
+                        model_latency_ms=(
+                            None
+                            if model_latency_ms is None
+                            else round(model_latency_ms, 3)
+                        ),
+                        **trace_context,
+                    )
+                if getattr(TASK_ENV, "eval_done", False) or not getattr(TASK_ENV, "plan_success", True):
+                    break
             action = action_buffer.popleft()
             if trace_enabled and trace_step < 3:
                 _eval_trace(True, "policy_action_begin", step=trace_step, buffer_remaining=len(action_buffer), **trace_context)
@@ -244,6 +326,13 @@ def main(usr_args):
         "eval_ee_log",
         "eval_ee_log_fps",
         "eval_video_log",
+        "eval_timing_mode",
+        "eval_latency_mode",
+        "eval_latency_source",
+        "eval_latency_scale",
+        "eval_latency_fixed_ms",
+        "eval_latency_max_steps",
+        "eval_latency_hold_robot",
     }
     for key in env_runtime_override_keys:
         if key in usr_args.get("_cli_overrides", {}):
@@ -322,7 +411,22 @@ def main(usr_args):
           str(args["camera"]["collect_wrist_camera"]))
     print("\033[94mEmbodiment Config:\033[0m " + embodiment_name)
     print("\033[94mDont Stop Mode:\033[0m " + str(args.get("dont_stop", False)))
-    print("\033[94mEval Timing Mode:\033[0m " + str(resolve_eval_timing_mode(task_name, args)))
+    timing_mode = resolve_eval_timing_mode(task_name, args)
+    latency_mode = resolve_eval_latency_mode(args)
+    if latency_mode != "none" and timing_mode != "fixed_scene_dt":
+        raise ValueError(
+            "Latency-aware evaluation requires eval_timing_mode=fixed_scene_dt, "
+            f"got {timing_mode!r}"
+        )
+    args["eval_timing_mode"] = timing_mode
+    args["eval_latency_mode"] = latency_mode
+    print("\033[94mEval Timing Mode:\033[0m " + str(timing_mode))
+    print("\033[94mEval Latency Mode:\033[0m " + str(latency_mode))
+    print("\033[94mEval Latency Source:\033[0m " + str(args.get("eval_latency_source", "model_metadata")))
+    print("\033[94mEval Latency Scale:\033[0m " + str(args.get("eval_latency_scale", 1.0)))
+    print("\033[94mEval Latency Fixed Ms:\033[0m " + str(args.get("eval_latency_fixed_ms", 0.0)))
+    print("\033[94mEval Latency Max Steps:\033[0m " + str(args.get("eval_latency_max_steps", 0)))
+    print("\033[94mEval Latency Hold Robot:\033[0m " + str(args.get("eval_latency_hold_robot", True)))
     print("\n==================================")
 
     TASK_ENV = class_decorator(args["task_name"])
@@ -354,6 +458,14 @@ def main(usr_args):
     file_path = os.path.join(save_dir, f"_result.txt")
     with open(file_path, "w") as file:
         file.write(f"Timestamp: {current_time}\n\n")
+        file.write(f"Eval Timing Mode: {timing_mode}\n\n")
+        file.write(f"Eval Latency Mode: {latency_mode}\n\n")
+        file.write(f"Eval Latency Source: {args.get('eval_latency_source', 'model_metadata')}\n\n")
+        file.write(f"Eval Latency Scale: {args.get('eval_latency_scale', 1.0)}\n\n")
+        file.write(f"Eval Latency Fixed Ms: {args.get('eval_latency_fixed_ms', 0.0)}\n\n")
+        file.write(f"Eval Latency Max Steps: {args.get('eval_latency_max_steps', 0)}\n\n")
+        file.write(f"Eval Latency Hold Robot: {args.get('eval_latency_hold_robot', True)}\n\n")
+        file.write("Eval Latency Rounding: accumulated_remainder_floor\n\n")
         file.write(f"Instruction Type: {instruction_type}\n\n")
         # file.write(str(task_reward) + '\n')
         file.write("\n".join(map(str, np.array(suc_nums) / test_num)))

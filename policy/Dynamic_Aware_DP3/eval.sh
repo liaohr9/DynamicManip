@@ -12,6 +12,12 @@ checkpoint_num="${7:-300}"
 config_name="${CONFIG_NAME:-ori_14}"
 exp_tag="${EXP_TAG:-test}"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
+EVAL_LATENCY_MODE="${EVAL_LATENCY_MODE:-measured_catchup}"
+EVAL_LATENCY_SOURCE="${EVAL_LATENCY_SOURCE:-model_metadata}"
+EVAL_LATENCY_SCALE="${EVAL_LATENCY_SCALE:-1.0}"
+EVAL_LATENCY_FIXED_MS="${EVAL_LATENCY_FIXED_MS:-0.0}"
+EVAL_LATENCY_MAX_STEPS="${EVAL_LATENCY_MAX_STEPS:-0}"
+EVAL_LATENCY_HOLD_ROBOT="${EVAL_LATENCY_HOLD_ROBOT:-True}"
 
 export CUDA_VISIBLE_DEVICES="${gpu_id}"
 export HYDRA_FULL_ERROR=1
@@ -35,7 +41,14 @@ PYTHONWARNINGS=ignore::UserWarning "${PYTHON_BIN}" script/eval_policy.py \
     --policy_name "${policy_name}" \
     --exp_tag "${exp_tag}" \
     --checkpoint_num "${checkpoint_num}" \
-    --checkpoint_task_name "${task_name}" || status=$?
+    --checkpoint_task_name "${task_name}" \
+    --eval_timing_mode fixed_scene_dt \
+    --eval_latency_mode "${EVAL_LATENCY_MODE}" \
+    --eval_latency_source "${EVAL_LATENCY_SOURCE}" \
+    --eval_latency_scale "${EVAL_LATENCY_SCALE}" \
+    --eval_latency_fixed_ms "${EVAL_LATENCY_FIXED_MS}" \
+    --eval_latency_max_steps "${EVAL_LATENCY_MAX_STEPS}" \
+    --eval_latency_hold_robot "${EVAL_LATENCY_HOLD_ROBOT}" || status=$?
 
 if [[ "${status}" -eq 139 ]]; then
     eval_root="eval_result/${task_name}/${policy_name}/${exp_tag}_${checkpoint_num}"
